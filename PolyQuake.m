@@ -19,6 +19,7 @@ classdef PolyQuake < matlab.apps.AppBase
       HookeConstantLabel             matlab.ui.control.Label
       StartButton                    matlab.ui.control.Button
       UIAxes                         matlab.ui.control.UIAxes
+      GRAVITY = 9.8
   end
   % Public properties that correspond to the Simulink model
    properties (Access = private)
@@ -33,9 +34,9 @@ classdef PolyQuake < matlab.apps.AppBase
           cla(app.UIAxes);
           axis(app.UIAxes, [-abs(app.MinXEditField.Value) abs(app.MaxXEditField.Value) 0 10]);
           axis(app.UIAxes, 'manual');
-            
+          % initial values
           d = app.DistancefromEpicenterkmSlider.Value;
-          init_a = 9.8 * quake_acceleration(d); % quake_acceleration() gives ground acceleration in gs
+          init_a = obj.GRAVITY * quake_acceleration(d); % quake_acceleration() gives ground acceleration in gs
           init_x = app.InitialxpositionmSlider.Value;
           c = app.DampingcoefficientNsSlider.Value;
           k = app.HookeConstant.Value;
@@ -63,17 +64,19 @@ classdef PolyQuake < matlab.apps.AppBase
           A = sqrt(c1^2+c2^2);
           phase = atan(-c2/c1);
           fprintf("upsilon: %f, omega_d: %f, init_v: %f, c1: %f, c2: %f, A: %f, phase: %f\n", upsilon, omega_d, init_v, c1, c2, A, phase);
-          % particular solution given F(t) = init_a * cos(omega*t)
           R = rectangle(app.UIAxes, 'Position', [init_x 0 40 1], 'FaceColor', 'y');
           for t = 0:dt:10
               if ~app.isRunning
                   break
               end
+              % particular solution given F(t) = init_a * cos(omega*t)
+              % (changes with time)
               f = quake_frequency(t);
               omega = 2 * pi * f;
               A_xp = init_a * (omega_d^2 - omega^2) / ((omega_d^2 - omega^2)^2 + (2 * upsilon * omega)^2);
               B_xp = init_a * (2 * upsilon * omega) / ((omega_d^2 - omega^2)^2 + (2* upsilon * omega)^2);
               x = A*exp(-(upsilon*t)) * (cos((omega_d*t)+phase)) + (A_xp* cos(omega*t)) + (B_xp * sin(omega*t));
+
               fprintf("%f\n", x);
               R.Position = [x 0 20 1];
               pause(dt); % 60hz

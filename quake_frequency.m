@@ -4,8 +4,8 @@ function freq = quake_frequency(target_t)
    a = data.Acceleration_H230_g;
    t = data.Time_s;
    Fs = 50;
-   window = 4;
-   t_start = max(t(1),target_t - window/2);
+   window = 2;
+   t_start = mod(max(t(1),target_t - window/2), t(end)-window);
    t_end = min(t(1), t_start + window);
    idx = (t >= t_start) & (t <= t_end);
    a_window = a(idx);
