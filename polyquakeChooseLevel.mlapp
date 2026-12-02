@@ -1,0 +1,94 @@
+classdef polyquakeChooseLevel < matlab.apps.AppBase
+
+    % Properties that correspond to app components
+    properties (Access = public)
+        UIFigure              matlab.ui.Figure
+        BacktoMainMenuButton  matlab.ui.control.Button
+        Button                matlab.ui.control.Button
+        ChooseLevelLabel      matlab.ui.control.Label
+    end
+
+    % Callbacks that handle component events
+    methods (Access = private)
+
+        % Button pushed function: BacktoMainMenuButton
+        function BacktoMainMenuButtonPushed(app, event)
+            polyquakeStartScreen;           %opens main menu
+            delete(app);                    %exits level window
+        end
+    end
+
+    % Component initialization
+    methods (Access = private)
+
+        % Create UIFigure and components
+        function createComponents(app)
+
+            % Create UIFigure and hide until all components are created
+            app.UIFigure = uifigure('Visible', 'off');
+            app.UIFigure.Color = [1 0.8392 0.451];
+            app.UIFigure.Position = [100 100 640 480];
+            app.UIFigure.Name = 'MATLAB App';
+
+            % Create ChooseLevelLabel
+            app.ChooseLevelLabel = uilabel(app.UIFigure);
+            app.ChooseLevelLabel.BackgroundColor = [0.8392 0.5098 0.302];
+            app.ChooseLevelLabel.HorizontalAlignment = 'center';
+            app.ChooseLevelLabel.FontName = 'Terminal';
+            app.ChooseLevelLabel.FontSize = 48;
+            app.ChooseLevelLabel.FontWeight = 'bold';
+            app.ChooseLevelLabel.FontColor = [0 0 0];
+            app.ChooseLevelLabel.Position = [136 372 369 63];
+            app.ChooseLevelLabel.Text = 'Choose Level';
+
+            % Create Button
+            app.Button = uibutton(app.UIFigure, 'push');
+            app.Button.BackgroundColor = [0.5412 0.4196 0.2902];
+            app.Button.FontName = 'Terminal';
+            app.Button.FontSize = 48;
+            app.Button.FontWeight = 'bold';
+            app.Button.FontColor = [0 0 0];
+            app.Button.Position = [289 206 64 71];
+            app.Button.Text = '1';
+
+            % Create BacktoMainMenuButton
+            app.BacktoMainMenuButton = uibutton(app.UIFigure, 'push');
+            app.BacktoMainMenuButton.ButtonPushedFcn = createCallbackFcn(app, @BacktoMainMenuButtonPushed, true);
+            app.BacktoMainMenuButton.BackgroundColor = [0.8667 0.3294 0];
+            app.BacktoMainMenuButton.FontName = 'Terminal';
+            app.BacktoMainMenuButton.FontSize = 18;
+            app.BacktoMainMenuButton.FontWeight = 'bold';
+            app.BacktoMainMenuButton.FontColor = [0 0 0];
+            app.BacktoMainMenuButton.Position = [234 12 178 30];
+            app.BacktoMainMenuButton.Text = 'Back to Main Menu';
+
+            % Show the figure after all components are created
+            app.UIFigure.Visible = 'on';
+        end
+    end
+
+    % App creation and deletion
+    methods (Access = public)
+
+        % Construct app
+        function app = polyquakeChooseLevel
+
+            % Create UIFigure and components
+            createComponents(app)
+
+            % Register the app with App Designer
+            registerApp(app, app.UIFigure)
+
+            if nargout == 0
+                clear app
+            end
+        end
+
+        % Code that executes before app deletion
+        function delete(app)
+
+            % Delete UIFigure when app is deleted
+            delete(app.UIFigure)
+        end
+    end
+end
