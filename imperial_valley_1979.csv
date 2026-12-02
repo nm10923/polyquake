@@ -1,0 +1,34 @@
+StationID,Station,Latitude,Longitude,EpicentralDistance_km,FaultTraceDistance_km,H1Azimuth_deg,H2Azimuth_deg,PGA_H1_g,PGA_Vertical_g,PGA_H2_g,Duration_H1_s,Duration_Vertical_s,Duration_H2_s,Duration_H1_SinglePeak,Duration_Vertical_SinglePeak,Duration_H2_SinglePeak,Triggered,PGA_HorizontalMax_g,Magnitude_ML,Depth_km,SiteGeology,VerticalDirection,SourcePDFPage,PGA_AboveNominalRange
+5028,El Centro 7,32.83,-115.5,26,1,230.0,140.0,0.52,0.65,0.36,4.9,5.5,3.7,False,False,False,True,0.52,6.4,15,Unknown,Up,9,False
+942,El Centro 6,32.84,-115.49,27,1,230.0,140.0,0.45,1.74,0.72,7.9,6.2,11.8,False,False,False,True,0.72,6.4,15,Alluvium >300 m,Up,9,True
+5054,Bonds Corner,32.69,-115.34,6,3,230.0,140.0,0.81,0.47,0.66,13.2,12.0,13.3,False,False,False,True,0.81,6.4,15,Unknown,Up,9,False
+958,El Centro 8,32.81,-115.53,27,4,230.0,140.0,0.5,0.55,0.64,6.9,5.8,6.9,False,False,False,True,0.64,6.4,15,Alluvium >300 m,Up,9,False
+952,El Centro 5,32.86,-115.47,28,4,230.0,140.0,0.4,0.71,0.56,7.6,5.6,7.4,False,False,False,True,0.56,6.4,15,Alluvium >300 m,Up,9,False
+5165,El Centro Differential Array,32.8,-115.54,26,5,360.0,270.0,0.51,0.93,0.37,10.2,7.0,7.0,False,False,False,True,0.51,6.4,15,Unknown,Up,9,False
+117,El Centro 9,32.79,-115.55,26,6,360.0,90.0,0.4,0.38,0.27,7.4,4.7,7.0,False,False,False,True,0.4,6.4,15,Alluvium >300 m,Down,9,False
+955,El Centro 4,32.86,-115.43,26,7,230.0,140.0,0.38,0.32,0.61,6.5,6.7,6.8,False,False,False,True,0.61,6.4,15,Alluvium >300 m,Up,9,False
+5060,Brawley Airport,32.99,-115.51,42,7,315.0,225.0,0.22,0.18,0.17,2.2,5.2,1.8,False,False,False,True,0.22,6.4,15,Unknown,Up,9,False
+5055,Holtville,32.81,-115.38,19,8,315.0,225.0,0.22,0.31,0.26,7.5,7.0,6.2,False,False,False,True,0.26,6.4,15,Unknown,Up,9,False
+412,El Centro 10,32.78,-115.57,27,9,50.0,320.0,0.2,0.15,0.23,5.2,2.2,5.1,False,False,False,True,0.23,6.4,15,Alluvium >300 m,Up,9,False
+5053,Calexico Fire Station,32.67,-115.49,15,11,315.0,225.0,0.22,0.21,0.28,9.5,8.8,10.8,False,False,False,True,0.28,6.4,15,Unknown,Up,9,False
+5058,El Centro 11,32.75,-115.59,27,13,230.0,140.0,0.38,0.16,0.38,6.5,7.7,7.0,False,False,False,True,0.38,6.4,15,Unknown,Up,9,False
+5057,El Centro 3,32.89,-115.38,28,13,230.0,140.0,0.22,0.15,0.27,6.2,5.6,6.0,False,False,False,True,0.27,6.4,15,Unknown,Up,10,False
+5051,Parachute Test Site,32.93,-115.7,47,15,315.0,225.0,0.2,0.18,0.11,1.5,5.2,1.4,False,False,False,True,0.2,6.4,15,Unknown,Up,10,False
+5115,El Centro 2,32.92,-115.37,31,16,230.0,140.0,0.43,0.17,0.33,5.7,9.3,9.2,False,False,False,True,0.43,6.4,15,Unknown,Up,10,False
+931,El Centro 12,32.72,-115.64,30,18,230.0,140.0,0.11,0.08,0.15,4.9,NaN,3.8,False,False,False,True,0.15,6.4,15,Unknown,Up,10,False
+5061,Calipatria Fire Station,33.13,-115.52,57,21,315.0,225.0,0.09,0.07,0.13,NaN,NaN,NaN,False,False,True,True,0.13,6.4,15,Unknown,Up,10,False
+5059,El Centro 13,32.71,-115.68,34,22,230.0,140.0,0.15,0.06,0.12,5.0,NaN,2.4,False,False,False,True,0.15,6.4,15,Unknown,Up,10,False
+5056,El Centro 1,32.96,-115.32,37,22,230.0,140.0,0.15,0.1,0.15,3.1,NaN,4.8,False,True,False,True,0.15,6.4,15,Unknown,Up,10,False
+286,Superstition Mountain,32.95,-115.82,57,26,135.0,45.0,0.21,0.09,0.12,1.1,NaN,0.6,False,False,False,True,0.21,6.4,15,Granite,Up,10,False
+5062,Salton Sea,33.18,-115.62,66,28,315.0,225.0,0.1,0.06,0.13,NaN,NaN,NaN,True,False,True,True,0.13,6.4,15,Unknown,Up,10,False
+5052,Plaster City,32.79,-115.86,52,31,135.0,45.0,0.07,0.03,0.05,NaN,NaN,NaN,False,False,False,True,0.07,6.4,15,Unknown,Up,10,False
+5066,Coachella Canal 4,33.36,-115.59,84,47,135.0,45.0,0.14,0.04,0.11,0.5,NaN,0.3,False,False,False,True,0.14,6.4,15,Unknown,Up,10,False
+5050,Ocotillo Wells,33.14,-116.13,93,59,315.0,225.0,0.05,0.03,0.04,NaN,NaN,NaN,False,False,False,True,0.05,6.4,15,Unknown,Up,10,False
+2316,Yuma,32.73,-114.7,60,61,90.0,360.0,0.03,0.02,0.03,NaN,NaN,NaN,False,False,False,True,0.03,6.4,15,Unknown,Up,10,False
+5065,Coachella Canal 3,33.51,-115.77,105,67,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,False,False,False,False,NaN,6.4,15,Unknown,,11,False
+5049,Borrego Air Ranch,33.19,-116.28,108,74,315.0,225.0,0.04,0.02,0.03,NaN,NaN,NaN,False,False,False,True,0.04,6.4,15,Unknown,Up,11,False
+5064,Coachella Canal 2,33.56,-115.95,117,79,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,False,False,False,False,NaN,6.4,15,Unknown,,11,False
+5047,Rancho de Anza,33.35,-116.4,127,92,135.0,45.0,0.03,0.02,0.02,NaN,NaN,NaN,False,False,False,True,0.03,6.4,15,Unknown,Up,11,False
+5063,Coachella Canal 1,33.64,-116.08,131,92,135.0,45.0,0.02,0.02,0.03,NaN,NaN,NaN,False,False,False,True,0.03,6.4,15,Unknown,Up,11,False
+5067,Indio,33.75,-116.21,148,109,NaN,NaN,NaN,NaN,NaN,NaN,NaN,NaN,False,False,False,False,NaN,6.4,15,Unknown,,11,False
+5073,Cabazon,33.92,-116.78,196,158,270.0,180.0,0.01,0.02,0.02,NaN,NaN,NaN,False,False,False,True,0.02,6.4,15,Unknown,Up,11,False
