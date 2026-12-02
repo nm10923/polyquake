@@ -1,0 +1,136 @@
+classdef polyquakeStartScreen < matlab.apps.AppBase
+
+    % Properties that correspond to app components
+    properties (Access = public)
+        UIFigure        matlab.ui.Figure
+        PolyQuakeLabel  matlab.ui.control.Label
+        Image_3         matlab.ui.control.Image
+        Image2_2        matlab.ui.control.Image
+        Image_2         matlab.ui.control.Image
+        Image2          matlab.ui.control.Image
+        Image           matlab.ui.control.Image
+        QUITButton      matlab.ui.control.Button
+        PLAYButton      matlab.ui.control.Button
+    end
+
+    
+    properties (Access = private)
+    end
+    
+
+    % Callbacks that handle component events
+    methods (Access = private)
+
+        % Button pushed function: PLAYButton
+        function PLAYButtonPushed(app, event)
+            polyquakeChooseLevel;   %open level window
+            delete(app);            %close main menu
+        end
+
+        % Button pushed function: QUITButton
+        function QUITButtonPushed(app, event)
+            delete(findall(0, 'Type', 'figure'));
+        end
+    end
+
+    % Component initialization
+    methods (Access = private)
+
+        % Create UIFigure and components
+        function createComponents(app)
+
+            % Create UIFigure and hide until all components are created
+            app.UIFigure = uifigure('Visible', 'off');
+            app.UIFigure.Color = [1 0.8353 0.451];
+            colormap(app.UIFigure, 'autumn');
+            app.UIFigure.Position = [100 100 640 480];
+            app.UIFigure.Name = 'MATLAB App';
+            app.UIFigure.Theme = 'light';
+
+            % Create PLAYButton
+            app.PLAYButton = uibutton(app.UIFigure, 'push');
+            app.PLAYButton.ButtonPushedFcn = createCallbackFcn(app, @PLAYButtonPushed, true);
+            app.PLAYButton.BackgroundColor = [0.5412 0.4157 0.2863];
+            app.PLAYButton.FontName = 'Trebuchet MS';
+            app.PLAYButton.FontSize = 36;
+            app.PLAYButton.FontWeight = 'bold';
+            app.PLAYButton.FontColor = [0 0 0];
+            app.PLAYButton.Position = [206 192 229 54];
+            app.PLAYButton.Text = 'PLAY';
+
+            % Create QUITButton
+            app.QUITButton = uibutton(app.UIFigure, 'push');
+            app.QUITButton.ButtonPushedFcn = createCallbackFcn(app, @QUITButtonPushed, true);
+            app.QUITButton.BackgroundColor = [0.5412 0.4157 0.2863];
+            app.QUITButton.FontName = 'Trebuchet MS';
+            app.QUITButton.FontSize = 36;
+            app.QUITButton.FontWeight = 'bold';
+            app.QUITButton.FontColor = [0 0 0];
+            app.QUITButton.Position = [206 118 229 51];
+            app.QUITButton.Text = 'QUIT';
+
+            % Create Image
+            app.Image = uiimage(app.UIFigure);
+            app.Image.Position = [2 335 205 143];
+            app.Image.ImageSource = 'darkOrangecloud (1).png';
+
+            % Create Image2
+            app.Image2 = uiimage(app.UIFigure);
+            app.Image2.Position = [206 345 138 133];
+            app.Image2.ImageSource = 'brightOrangecloud (1).png';
+
+            % Create Image_2
+            app.Image_2 = uiimage(app.UIFigure);
+            app.Image_2.Position = [279 327 205 80];
+            app.Image_2.ImageSource = 'darkOrangecloud (1).png';
+
+            % Create Image2_2
+            app.Image2_2 = uiimage(app.UIFigure);
+            app.Image2_2.Position = [418 360 111 108];
+            app.Image2_2.ImageSource = 'brightOrangecloud (1).png';
+
+            % Create Image_3
+            app.Image_3 = uiimage(app.UIFigure);
+            app.Image_3.Position = [528 415 140 100];
+            app.Image_3.ImageSource = 'darkOrangecloud (1).png';
+
+            % Create PolyQuakeLabel
+            app.PolyQuakeLabel = uilabel(app.UIFigure);
+            app.PolyQuakeLabel.BackgroundColor = [0.8392 0.5098 0.302];
+            app.PolyQuakeLabel.HorizontalAlignment = 'center';
+            app.PolyQuakeLabel.FontName = 'Terminal';
+            app.PolyQuakeLabel.FontSize = 48;
+            app.PolyQuakeLabel.FontWeight = 'bold';
+            app.PolyQuakeLabel.Position = [137 358 367 66];
+            app.PolyQuakeLabel.Text = 'PolyQuake';
+
+            % Show the figure after all components are created
+            app.UIFigure.Visible = 'on';
+        end
+    end
+
+    % App creation and deletion
+    methods (Access = public)
+
+        % Construct app
+        function app = polyquakeStartScreen
+
+            % Create UIFigure and components
+            createComponents(app)
+
+            % Register the app with App Designer
+            registerApp(app, app.UIFigure)
+
+            if nargout == 0
+                clear app
+            end
+        end
+
+        % Code that executes before app deletion
+        function delete(app)
+
+            % Delete UIFigure when app is deleted
+            delete(app.UIFigure)
+        end
+    end
+end
