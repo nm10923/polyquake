@@ -3,6 +3,9 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
     % Properties that correspond to app components
     properties (Access = public)
         UIFigure         matlab.ui.Figure
+        TestButton       matlab.ui.control.Button
+        Image3           matlab.ui.control.Image
+        Label            matlab.ui.control.Label
         Image2           matlab.ui.control.Image
         Image            matlab.ui.control.Image
         ExitLevelButton  matlab.ui.control.Button
@@ -16,22 +19,30 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
         anchor = [0 0];     % plank start point in metres
         angleIdx = 1;       % 1..4 = 0, 45, 90, 135 degrees
         lenSteps = 3;       % base length in metres
-        Materials           % material table, filled in at startup
+        Materials = struct( ...
+            'name',{'Wood','Steel'}, ...
+            'E',  {11e9, 200e9}, ...
+            'A',  {0.010, 0.0020}, ...
+            'I',  {8.3e-6, 3.0e-6}, ...
+            'fy', {20e6, 250e6}, ...
+            'fv', {3e6, 150e6}, ...
+            'rho',{500, 7850});           % material table, filled in at startup
         Planks = struct('p1',{},'p2',{},'mat',{},'L',{},'h',{});   % placed planks
+        JointDots = gobjects(0); % markers drawn at the joints
     end
     
     methods (Access = private)
         
         
         function startupFcn(app)
-            app.Materials = struct( ...
-                'name',{'Wood','Steel'}, ...
-                'E',  {11e9, 200e9}, ...      % Young's modulus (Pa)
-                'A',  {0.010, 0.0020}, ...    % area (m^2)
-                'I',  {8.3e-6, 3.0e-6}, ...   % second moment of area (m^4)
-                'fy', {20e6, 250e6}, ...      % yield strength (Pa)
-                'fv', {3e6, 150e6}, ...       % shear strength (Pa)
-                'rho',{500, 7850});           % density (kg/m^3)
+            %app.Materials = struct( ...
+              %  'name',{'Wood','Steel'}, ...
+              %  'E',  {11e9, 200e9}, ...      % Young's modulus (Pa)
+              %  'A',  {0.010, 0.0020}, ...    % area (m^2)
+              %  'I',  {8.3e-6, 3.0e-6}, ...   % second moment of area (m^4)
+              %  'fy', {20e6, 250e6}, ...      % yield strength (Pa)
+              %  'fv', {3e6, 150e6}, ...       % shear strength (Pa)
+              %  'rho',{500, 7850});           % density (kg/m^3)
             try, app.UIAxes.Interactions = []; app.UIAxes.Toolbar.Visible = 'off'; catch, end
             app.UIAxes.ButtonDownFcn = @(~,~) dropPlank(app);
         end
@@ -68,6 +79,83 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
             app.anchor = [1 1];
             app.redrawHeld();
         end
+        
+        function r = memberDCR(app, matIdx, L, N, angleDeg, wExtra)
+            disp(size(app.Materials))   %sanity check
+            % matIdx   1 = wood, 2 = steel
+            % L        member length (m)
+            % N        axial force (N): tension positive, compression negative
+            % angleDeg member angle from horizontal (deg)
+            % wExtra   extra load across the member, e.g. roof load (N/m)
+            m = app.Materials(matIdx);
+
+            % Axial: tension yields, compression buckles (Euler, pinned ends)
+            capT     = m.fy*m.A;
+            capEuler = pi^2*m.E*m.I/L^2;
+            capC     = min(m.fy*m.A, capEuler);
+            if N >= 0
+                axialDCR = N/capT;
+            else
+                axialDCR = -N/capC;
+            end
+
+            % Shear: self-weight (component across the member) plus any extra load
+            w = m.rho*m.A*9.81*abs(cosd(angleDeg)) + wExtra;    % N/m
+            V = w*L/2;                                          % end shear, simply supported
+            shearDCR = V/(m.fv*m.A);
+
+            modes = {'axial/buckling','shear'};
+            [r.max, idx] = max([axialDCR shearDCR]);
+            r.mode      = modes{idx};
+            r.axial     = axialDCR;
+            r.shear     = shearDCR;
+            r.eulerLoad = capEuler;
+            r.fails     = r.max >= 1;
+        end
+        
+        %joints function
+        function [nodes,ia,ib] = buildJoints(app)
+            % nodes = unique joint positions (one row per joint, in meters)
+            % ia, ib = joint number at each plank's start and end
+            n = numel(app.Planks);
+            if n == 0
+                nodes = zeros(0,2);  ia = zeros(0,1);  ib = zeros(0,1);
+                return
+            end
+            P = zeros(2*n,2);
+            for ii = 1:n
+                P(ii,:)   = app.Planks(ii).p1;
+                P(n+ii,:) = app.Planks(ii).p2;
+            end
+            P = round(P,6);                          % clears tiny rounding errors from the 3*sqrt(2) lengths
+            [nodes,~,ic] = unique(P,'rows');         % identical points become one joint
+            ia = ic(1:n);
+            ib = ic(n+1:end);
+        end
+
+
+        function refreshJoints(app)
+            delete(findobj(app.UIAxes,'Tag','joint'));   % removes every joint dot, however it got there
+            app.JointDots = gobjects(0);
+            nodes = app.buildJoints();
+            if isempty(nodes), return; end
+
+            isSupport = nodes(:,2) == 0;             % joints on the shake table are pinned
+            free = nodes(~isSupport,:);
+            sup  = nodes(isSupport,:);
+
+            if ~isempty(free)
+                app.JointDots(end+1) = line('Parent',app.UIAxes,'XData',free(:,1),'YData',free(:,2), ...
+                    'LineStyle','none','Marker','o','MarkerSize',5,'MarkerFaceColor',[1 1 1], ...
+                    'MarkerEdgeColor',[0.1 0.1 0.1],'LineWidth',1.5,'PickableParts','none','Tag','joint');
+            end
+            if ~isempty(sup)
+                app.JointDots(end+1) = line('Parent',app.UIAxes,'XData',free(:,1),'YData',free(:,2), ...
+                    'LineStyle','none','Marker','o','MarkerSize',5,'MarkerFaceColor',[1 1 1], ...
+                    'MarkerEdgeColor',[0.1 0.1 0.1],'LineWidth',1.5,'PickableParts','none','Tag','joint');
+            end
+            fprintf('%d planks, %d joints\n', numel(app.Planks), size(nodes,1));   % remove once you trust it
+        end
 
         function dropPlank(app)
             if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
@@ -76,7 +164,46 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
                 'p1',[app.heldPlank.XData(1) app.heldPlank.YData(1)], ...
                 'p2',[app.heldPlank.XData(2) app.heldPlank.YData(2)], ...
                 'mat',app.heldMat,'L',app.plankLength(),'h',app.heldPlank);
+            %r = app.memberDCR(app.heldMat, app.plankLength(), -40e3, 0, 0);   % pretend 40 kN compression
+            %fprintf('%s plank: DCR %.2f (%s)\n', app.Materials(app.heldMat).name, r.max, r.mode);
             app.heldPlank = [];
+            app.refreshJoints();
+        end
+        
+        function undoLast(app)
+            %If a plank is stuck to the mouse, cancel that first
+            if ~isempty(app.heldPlank) && isvalid(app.heldPlank)
+                delete(app.heldPlank);
+                app.heldPlank = [];
+                return
+            end
+            % Otherwise remove the most recently placed plank
+            if isempty(app.Planks), return; end
+            delete(app.Planks(end).h);
+            app.Planks(end) = [];
+            app.refreshJoints();
+        end
+       
+        
+        %color changing the planks to show stress:
+        function col = colorFromRatio(app, r)
+            r = min(max(r,0),1);
+            cg = [0.10 0.75 0.20];  cy = [0.95 0.85 0.10];  cr = [0.85 0.10 0.10];
+            if r < 0.5, col = cg + (cy-cg)*(r/0.5);
+            else,       col = cy + (cr-cy)*((r-0.5)/0.5); end
+        end
+        
+        %evaluating each beam:
+        function evaluatePlanks(app, forces)
+            % forces = one axial force (N) per placed plank, in the same order as app.Planks
+            for ii = 1:numel(app.Planks)
+                pl  = app.Planks(ii);
+                ang = atan2d(pl.p2(2)-pl.p1(2), pl.p2(1)-pl.p1(1));
+                r   = app.memberDCR(pl.mat, pl.L, forces(ii), ang, 0);
+                pl.h.Color = app.colorFromRatio(r.max);
+                fprintf('Plank %d (%s, %.2f m): DCR %.2f  [%s]\n', ii, ...
+                    app.Materials(pl.mat).name, pl.L, r.max, r.mode);
+            end
         end
 
     end
@@ -94,6 +221,7 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
         function ImageClicked(app, event)
             %wood plank
             app.spawnPlank(1);
+            %disp('wood clicked')       %sanity check
         end
 
         % Window button motion function: UIFigure
@@ -115,6 +243,27 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
             app.angleIdx = mod(app.angleIdx - 1 + sign(event.VerticalScrollCount), 4) + 1;
             app.redrawHeld();
         end
+
+        % Window button down function: UIFigure
+        function UIFigureWindowButtonDown(app, event)
+            if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
+            p = app.mouseToMeters();
+            xl = app.UIAxes.XLim;  yl = app.UIAxes.YLim;
+            if p(1) < xl(1) || p(1) > xl(2) || p(2) < yl(1) || p(2) > yl(2)
+                return                       % click was outside the graph
+            end
+            app.dropPlank();
+        end
+
+        % Image clicked function: Image3
+        function Image3Clicked(app, event)
+            app.undoLast();
+        end
+
+        % Button pushed function: TestButton
+        function TestButtonPushed(app, event)
+            app.evaluatePlanks(-30e3*ones(1,numel(app.Planks)));   % every plank in 30 kN compression
+        end
     end
 
     % Component initialization
@@ -131,6 +280,7 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
             app.UIFigure.Color = [1 0.8392 0.451];
             app.UIFigure.Position = [100 100 640 480];
             app.UIFigure.Name = 'MATLAB App';
+            app.UIFigure.WindowButtonDownFcn = createCallbackFcn(app, @UIFigureWindowButtonDown, true);
             app.UIFigure.WindowButtonMotionFcn = createCallbackFcn(app, @UIFigureWindowButtonMotion, true);
             app.UIFigure.WindowScrollWheelFcn = createCallbackFcn(app, @UIFigureWindowScrollWheel, true);
 
@@ -178,6 +328,30 @@ classdef polyquakeGameWindow < matlab.apps.AppBase
             app.Image2.BackgroundColor = [0.3608 0.2 0];
             app.Image2.Position = [330 9 88 65];
             app.Image2.ImageSource = fullfile(pathToMLAPP, 'steelBeam (1).png');
+
+            % Create Label
+            app.Label = uilabel(app.UIFigure);
+            app.Label.BackgroundColor = [0.6196 0.4235 0.1843];
+            app.Label.HorizontalAlignment = 'center';
+            app.Label.WordWrap = 'on';
+            app.Label.FontName = 'Terminal';
+            app.Label.FontSize = 18;
+            app.Label.FontWeight = 'bold';
+            app.Label.FontColor = [0 0 0];
+            app.Label.Position = [79 404 483 60];
+            app.Label.Text = 'Design a One-Story (3 meter tall) buildng to survive the 1979 Imperial Valley Earthquake.';
+
+            % Create Image3
+            app.Image3 = uiimage(app.UIFigure);
+            app.Image3.ImageClickedFcn = createCallbackFcn(app, @Image3Clicked, true);
+            app.Image3.Position = [570 9 60 56];
+            app.Image3.ImageSource = fullfile(pathToMLAPP, 'polyquakeHammer (1).png');
+
+            % Create TestButton
+            app.TestButton = uibutton(app.UIFigure, 'push');
+            app.TestButton.ButtonPushedFcn = createCallbackFcn(app, @TestButtonPushed, true);
+            app.TestButton.Position = [579 230 41 23];
+            app.TestButton.Text = 'Test';
 
             % Show the figure after all components are created
             app.UIFigure.Visible = 'on';
