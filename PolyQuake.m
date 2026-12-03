@@ -20,7 +20,8 @@ classdef PolyQuake < matlab.apps.AppBase
       StartButton                    matlab.ui.control.Button
       UIAxes                         matlab.ui.control.UIAxes
       GRAVITY = 9.8
-      phys_objects
+      FLOOR_MASS = 50
+      BEAM_MASS = 20
   end
   % Public properties that correspond to the Simulink model
    properties (Access = private)
@@ -35,30 +36,25 @@ classdef PolyQuake < matlab.apps.AppBase
           cla(app.UIAxes);
           axis(app.UIAxes, [-abs(app.MinXEditField.Value) abs(app.MaxXEditField.Value) 0 10]);
           axis(app.UIAxes, 'manual');
+          plot = app.UIAxes;
 
           % initial values
           d = app.DistancefromEpicenterkmSlider.Value;
-          init_a = app.GRAVITY * quake_acceleration(d); % quake_acceleration() gives ground acceleration in gs
+          f0 = app.GRAVITY * quake_acceleration(d); % quake_acceleration() gives ground acceleration in gs
+          init_a = 0.2;
           init_x = app.InitialxpositionmSlider.Value;
           c = app.DampingcoefficientNsSlider.Value;
           k = app.HookeConstant.Value;
           m = app.MassofshaketablekgSlider.Value;
           zeta = c / (2 * sqrt(m/k));
-          dt = 0.016667;
-          sim_time = 10;
-          fprintf("d: %f, init_a: %f, init_x: %f, c: %f, k: %f, m: %f, zeta: %f\n", d, init_a, init_x, c, k, m, zeta);
-
-          % general solution to underdamped oscillator given x(0) and
-          % x''(0)
-          % check for over/critically damped case and zeros
-          % this shouldn't happen cuz i configured the sliders to adjust
-
+          dt = 0.01667;
+          fprintf("d: %f, init_a: %f, init_x: %f, c: %f, k: %f, m: %f, zeta: %f\n", d, f0, init_x, c, k, m, zeta);
 
           if (zeta) > 1
               uialert(app.UIFigure, "Critically damped/overdamped!!! Adjust your values!!!", "Input");
               return;
           end
-          if all([init_a, d, init_x, c, k, m] == 0)
+          if all([f0, d, init_x, c, k, m] == 0)
               uialert(app.UIFigure, "Some values are zero!!!", "Input");
               close(app.UIFigure);
           end
@@ -72,50 +68,63 @@ classdef PolyQuake < matlab.apps.AppBase
           phase = atan(-c2/c1);
           fprintf("upsilon: %f, omega_d: %f, init_v: %f, c1: %f, c2: %f, A: %f, phase: %f\n", upsilon, omega_d, init_v, c1, c2, A, phase);
 
-          shaketable = PhysicsObject(init_x, 0, 40, 1, 0, m, 0, 0, 0, 0, 0, 0, false, false);
+          shaketable = PhysicsObject(init_x, 0, 40, 1, 0, m, 0, 0, 0, 0, 0, 0, true, false, 0.1, 0.2);
+          beam = PhysicsObject(0, 4, 10, 1, 0, app.FLOOR_MASS, 0, 0, 0, 0, pi / 2, 0, false, true, 0.1, 0.2);
 
-          % R = rectangle(app.UIAxes, 'Position', [init_x 0 40 1], 'FaceColor', 'y');
-          % R.Position = [x 0 20 1];
+          %column = PhysicsObject(0, 2, 1, 3, 0, app.BEAM_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2);
+          %beam = PhysicsObject(0, 4, 10, 1, 0, app.FLOOR_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2);
+          %objects = {shaketable, beam, column};
+          objects = {shaketable, beam};
 
-          t_total = 0;
-          x = 0;
-          while t_total ~= sim_time
+          %joint1 = Joint(shaketable, column, [0, 0.5], [0, -1.5]);
+          %joint2 = Joint(beam, column, [0, -0.5], [0, 1.5]);
+          %joints = {joint1, joint2};
+          joints = {};
+
+          for t = 0:dt:10
             if ~app.isRunning
                 break
             end
-            f = quake_frequency(t_total);
+            % f = quake_frequency(t);
+            f = 1;
             omega = 2 * pi * f;
-            A_xp = init_a * (omega_d^2 - omega^2) / ((omega_d^2 - omega^2)^2 + (2 * upsilon * omega)^2);
-            B_xp = init_a * (2 * upsilon * omega) / ((omega_d^2 - omega^2)^2 + (2* upsilon * omega)^2);
+            A_xp = f0 * (omega_d^2 - omega^2) / ((omega_d^2 - omega^2)^2 + (2 * upsilon * omega)^2);
+            B_xp = f0 * (2 * upsilon * omega) / ((omega_d^2 - omega^2)^2 + (2* upsilon * omega)^2);
+            % general solution to underdamped oscillator given x(0) and
+            % x''(0)
+            x = @(t) A*exp(-(upsilon*t)) * (cos((omega_d*t)+phase)) + (A_xp* cos(omega*t)) + (B_xp * sin(omega*t));
+            a = @(t) A.*exp(upsilon.*t).*( ...
+                (upsilon^2 - omega_d^2).*cos(omega_d.*t + phase) ...
+                - 2*upsilon*omega_d.*sin(omega_d.*t + phase)) ...
+                - A_xp.*omega^2.*cos(omega.*t) ...
+                - B_xp.*omega^2.*sin(omega.*t);
+            % fprintf("\n%f %f %f <== a, x, size of a\n", a(t), x(t), size(a(t)));
+            shaketable.force = [a(t)*m, 0];
 
-            % calculate x
-            x = x + A*exp(-(upsilon*dt)) * (cos((omega_d*dt)+phase)) + (A_xp* cos(omega*dt)) + (B_xp * sin(omega*dt));
-            fprintf("%f\n", x);
-            shaketable.pos = [x, 0];
-            shaketable.draw();
+            for i = 1:length(objects) 
+                body = objects{i};
+                body.force = [0, -app.GRAVITY * body.mass];
+                body.torque = 0;
+            end
+            for i = 1:length(joints)
+                joints{i}.update();
+            end
+            % update position
+            for i = 1:length(objects) 
+                objects{i}.update(dt)
+            end
+            % check collisions
+            for i = 1:length(objects) - 1
+                for j = i+1:length(objects)
+                    objects{i}.resolve_collision(objects{j});
+                end
+            end
+            % draw objects
+            for i = 1:length(objects)
+                objects{i}.draw(plot)
+            end
             pause(dt); % 60hz
-            t_total = t_total + dt;
           end
-
-
-          % for t = 0:dt:10
-          %     if ~app.isRunning
-          %         break
-          %     end
-          %     % particular solution given F(t) = init_a * cos(omega*t)
-          %     % (changes with time)
-          %     f = quake_frequency(t);
-          %     omega = 2 * pi * f;
-          %     A_xp = init_a * (omega_d^2 - omega^2) / ((omega_d^2 - omega^2)^2 + (2 * upsilon * omega)^2);
-          %     B_xp = init_a * (2 * upsilon * omega) / ((omega_d^2 - omega^2)^2 + (2* upsilon * omega)^2);
-          %     x = A*exp(-(upsilon*t)) * (cos((omega_d*t)+phase)) + (A_xp* cos(omega*t)) + (B_xp * sin(omega*t));
-          % 
-          %     fprintf("%f\n", x);
-          %     R.Position = [x 0 20 1];
-          %     pause(dt); % 60hz
-          % end
-
-
       end
       % Button pushed function: StopButton
       function StopButtonPushed(app, event)
@@ -222,7 +231,7 @@ classdef PolyQuake < matlab.apps.AppBase
           % Create MinXEditField
           app.MinXEditField = uieditfield(app.UIFigure, 'numeric');
           app.MinXEditField.Position = [80 382 53 22];
-          app.MinXEditField.Value = -20;
+          app.MinXEditField.Value = 0;
           % Create MaxXEditFieldLabel
           app.MaxXEditFieldLabel = uilabel(app.UIFigure);
           app.MaxXEditFieldLabel.HorizontalAlignment = 'right';
