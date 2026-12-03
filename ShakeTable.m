@@ -1,3 +1,0 @@
-classdef ShakeTable < OrientedBoundingBox
-    
-end

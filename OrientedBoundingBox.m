@@ -43,11 +43,15 @@ classdef OrientedBoundingBox < handle
         function rotate(obj,dtheta) 
             obj.angle = obj.angle + dtheta;
         end
-        function result = collidesWith(obj, obj2) 
+        function result = collides_with(obj, obj2) 
             % separating axis theorem
             A = obj.get_vertices();
             B = obj2.get_vertices();
             result = check_collision(A,B);
+        end
+        function R = get_rotation_matrix(obj) 
+            R = [cos(obj.angle), -sin(obj.angle);
+                sin(obj.angle), cos(obj.angle)];
         end
     end
 end
