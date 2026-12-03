@@ -1,0 +1,211 @@
+classdef polyquakeGameWindow < matlab.apps.AppBase
+
+    % Properties that correspond to app components
+    properties (Access = public)
+        UIFigure         matlab.ui.Figure
+        Image2           matlab.ui.control.Image
+        Image            matlab.ui.control.Image
+        ExitLevelButton  matlab.ui.control.Button
+        UIAxes           matlab.ui.control.UIAxes
+    end
+
+    
+    properties (Access = private)
+        heldPlank           % for the plank to follow the mouse
+        heldMat = 1;        % 1 = wood, 2 = steel
+        anchor = [0 0];     % plank start point in metres
+        angleIdx = 1;       % 1..4 = 0, 45, 90, 135 degrees
+        lenSteps = 3;       % base length in metres
+        Materials           % material table, filled in at startup
+        Planks = struct('p1',{},'p2',{},'mat',{},'L',{},'h',{});   % placed planks
+    end
+    
+    methods (Access = private)
+        
+        
+        function startupFcn(app)
+            app.Materials = struct( ...
+                'name',{'Wood','Steel'}, ...
+                'E',  {11e9, 200e9}, ...      % Young's modulus (Pa)
+                'A',  {0.010, 0.0020}, ...    % area (m^2)
+                'I',  {8.3e-6, 3.0e-6}, ...   % second moment of area (m^4)
+                'fy', {20e6, 250e6}, ...      % yield strength (Pa)
+                'fv', {3e6, 150e6}, ...       % shear strength (Pa)
+                'rho',{500, 7850});           % density (kg/m^3)
+            try, app.UIAxes.Interactions = []; app.UIAxes.Toolbar.Visible = 'off'; catch, end
+            app.UIAxes.ButtonDownFcn = @(~,~) dropPlank(app);
+        end
+
+        function L = plankLength(app)
+            L = app.lenSteps;
+            if mod(app.angleIdx,2) == 0, L = L*sqrt(2); end   % 45 and 135 deg
+        end
+
+        function p = mouseToMeters(app)
+            pt = app.UIFigure.CurrentPoint;
+            ip = app.UIAxes.InnerPosition;
+            xl = app.UIAxes.XLim;  yl = app.UIAxes.YLim;
+            p = [xl(1) + (pt(1)-ip(1))/ip(3)*diff(xl), ...
+                yl(1) + (pt(2)-ip(2))/ip(4)*diff(yl)];
+        end
+
+        function redrawHeld(app)
+            if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
+            dirs = [1 0; 1 1; 0 1; -1 1];
+            u  = dirs(app.angleIdx,:)/norm(dirs(app.angleIdx,:));
+            p2 = app.anchor + app.plankLength()*u;
+            app.heldPlank.XData = [app.anchor(1) p2(1)];
+            app.heldPlank.YData = [app.anchor(2) p2(2)];
+        end
+
+        function spawnPlank(app, matIdx)
+            if ~isempty(app.heldPlank) && isvalid(app.heldPlank), delete(app.heldPlank); end
+            app.heldMat = matIdx;
+            col = [0.72 0.50 0.25];
+            if matIdx == 2, col = [0.45 0.55 0.65]; end
+            app.heldPlank = line('Parent',app.UIAxes,'XData',[0 0],'YData',[0 0], ...
+                'LineWidth',6,'Color',col,'LineStyle','--','PickableParts','none');
+            app.anchor = [1 1];
+            app.redrawHeld();
+        end
+
+        function dropPlank(app)
+            if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
+            app.heldPlank.LineStyle = '-';
+            app.Planks(end+1) = struct( ...
+                'p1',[app.heldPlank.XData(1) app.heldPlank.YData(1)], ...
+                'p2',[app.heldPlank.XData(2) app.heldPlank.YData(2)], ...
+                'mat',app.heldMat,'L',app.plankLength(),'h',app.heldPlank);
+            app.heldPlank = [];
+        end
+
+    end
+    
+
+    % Callbacks that handle component events
+    methods (Access = private)
+
+        % Button pushed function: ExitLevelButton
+        function ExitLevelButtonPushed(app, event)
+            polyquakeChooseLevel;
+        end
+
+        % Image clicked function: Image
+        function ImageClicked(app, event)
+            %wood plank
+            app.spawnPlank(1);
+        end
+
+        % Window button motion function: UIFigure
+        function UIFigureWindowButtonMotion(app, event)
+            if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
+            app.anchor = round(app.mouseToMeters());     % snap to the 1 m grid
+            app.redrawHeld();
+        end
+
+        % Image clicked function: Image2
+        function Image2Clicked(app, event)
+            %steel beam
+            app.spawnPlank(2);
+        end
+
+        % Window scroll wheel function: UIFigure
+        function UIFigureWindowScrollWheel(app, event)
+            if isempty(app.heldPlank) || ~isvalid(app.heldPlank), return; end
+            app.angleIdx = mod(app.angleIdx - 1 + sign(event.VerticalScrollCount), 4) + 1;
+            app.redrawHeld();
+        end
+    end
+
+    % Component initialization
+    methods (Access = private)
+
+        % Create UIFigure and components
+        function createComponents(app)
+
+            % Get the file path for locating images
+            pathToMLAPP = fileparts(mfilename('fullpath'));
+
+            % Create UIFigure and hide until all components are created
+            app.UIFigure = uifigure('Visible', 'off');
+            app.UIFigure.Color = [1 0.8392 0.451];
+            app.UIFigure.Position = [100 100 640 480];
+            app.UIFigure.Name = 'MATLAB App';
+            app.UIFigure.WindowButtonMotionFcn = createCallbackFcn(app, @UIFigureWindowButtonMotion, true);
+            app.UIFigure.WindowScrollWheelFcn = createCallbackFcn(app, @UIFigureWindowScrollWheel, true);
+
+            % Create UIAxes
+            app.UIAxes = uiaxes(app.UIFigure);
+            app.UIAxes.AmbientLightColor = [0 0 0];
+            app.UIAxes.FontName = 'Impact';
+            app.UIAxes.FontWeight = 'bold';
+            app.UIAxes.XLim = [-1 13];
+            app.UIAxes.YLim = [-1 5];
+            app.UIAxes.GridLineWidth = 1;
+            app.UIAxes.XTick = [-1 0 1 2 3 4 5 6 7 8 9 10 11 12 13];
+            app.UIAxes.XTickLabel = '';
+            app.UIAxes.YTickLabel = '';
+            app.UIAxes.LineWidth = 0.7;
+            app.UIAxes.Color = [1 0.7098 0.2118];
+            app.UIAxes.GridColor = [0 0 0];
+            app.UIAxes.MinorGridColor = [0 0 0];
+            app.UIAxes.XGrid = 'on';
+            app.UIAxes.YGrid = 'on';
+            colormap(app.UIAxes, 'autumn')
+            app.UIAxes.Position = [88 134 465 214];
+
+            % Create ExitLevelButton
+            app.ExitLevelButton = uibutton(app.UIFigure, 'push');
+            app.ExitLevelButton.ButtonPushedFcn = createCallbackFcn(app, @ExitLevelButtonPushed, true);
+            app.ExitLevelButton.BackgroundColor = [0.8706 0.3294 0];
+            app.ExitLevelButton.FontName = 'Terminal';
+            app.ExitLevelButton.FontSize = 14;
+            app.ExitLevelButton.FontWeight = 'bold';
+            app.ExitLevelButton.FontColor = [0 0 0];
+            app.ExitLevelButton.Position = [10 9 92 24];
+            app.ExitLevelButton.Text = 'Exit Level';
+
+            % Create Image
+            app.Image = uiimage(app.UIFigure);
+            app.Image.ImageClickedFcn = createCallbackFcn(app, @ImageClicked, true);
+            app.Image.BackgroundColor = [0.3608 0.2 0];
+            app.Image.Position = [221 9 88 65];
+            app.Image.ImageSource = fullfile(pathToMLAPP, 'newWoodPlank (1).png');
+
+            % Create Image2
+            app.Image2 = uiimage(app.UIFigure);
+            app.Image2.ImageClickedFcn = createCallbackFcn(app, @Image2Clicked, true);
+            app.Image2.BackgroundColor = [0.3608 0.2 0];
+            app.Image2.Position = [330 9 88 65];
+            app.Image2.ImageSource = fullfile(pathToMLAPP, 'steelBeam (1).png');
+
+            % Show the figure after all components are created
+            app.UIFigure.Visible = 'on';
+        end
+    end
+
+    % App creation and deletion
+    methods (Access = public)
+
+        % Construct app
+        function app = polyquakeGameWindow
+
+            % Create UIFigure and components
+            createComponents(app)
+
+            % Register the app with App Designer
+            registerApp(app, app.UIFigure)
+
+            if nargout == 0
+                clear app
+            end
+        end
+
+        % Code that executes before app deletion
+        function delete(app)
+
+            % Delete UIFigure when app is deleted
+            delete(app.UIFigure)
+        end
+    end
+end
