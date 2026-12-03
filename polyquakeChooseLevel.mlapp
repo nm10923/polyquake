@@ -16,6 +16,12 @@ classdef polyquakeChooseLevel < matlab.apps.AppBase
             polyquakeStartScreen;           %opens main menu
             delete(app);                    %exits level window
         end
+
+        % Button pushed function: Button
+        function ButtonPushed(app, event)
+            polyquakeGameWindow;            %opens level 1
+            delete(app);                    %exits level window
+        end
     end
 
     % Component initialization
@@ -43,6 +49,7 @@ classdef polyquakeChooseLevel < matlab.apps.AppBase
 
             % Create Button
             app.Button = uibutton(app.UIFigure, 'push');
+            app.Button.ButtonPushedFcn = createCallbackFcn(app, @ButtonPushed, true);
             app.Button.BackgroundColor = [0.5412 0.4196 0.2902];
             app.Button.FontName = 'Terminal';
             app.Button.FontSize = 48;
@@ -54,7 +61,7 @@ classdef polyquakeChooseLevel < matlab.apps.AppBase
             % Create BacktoMainMenuButton
             app.BacktoMainMenuButton = uibutton(app.UIFigure, 'push');
             app.BacktoMainMenuButton.ButtonPushedFcn = createCallbackFcn(app, @BacktoMainMenuButtonPushed, true);
-            app.BacktoMainMenuButton.BackgroundColor = [0.8667 0.3294 0];
+            app.BacktoMainMenuButton.BackgroundColor = [0.8706 0.3294 0];
             app.BacktoMainMenuButton.FontName = 'Terminal';
             app.BacktoMainMenuButton.FontSize = 18;
             app.BacktoMainMenuButton.FontWeight = 'bold';
@@ -90,5 +97,7 @@ classdef polyquakeChooseLevel < matlab.apps.AppBase
             % Delete UIFigure when app is deleted
             delete(app.UIFigure)
         end
+    end
+end
     end
 end
