@@ -20,8 +20,8 @@ classdef PolyQuake < matlab.apps.AppBase
       StartButton                    matlab.ui.control.Button
       UIAxes                         matlab.ui.control.UIAxes
       GRAVITY = 9.8
-      FLOOR_MASS = 50
-      BEAM_MASS = 20
+      FLOOR_MASS = 5000
+      BEAM_MASS = 2000
   end
   % Public properties that correspond to the Simulink model
    properties (Access = private)
@@ -68,25 +68,21 @@ classdef PolyQuake < matlab.apps.AppBase
           phase = atan(-c2/c1);
           fprintf("upsilon: %f, omega_d: %f, init_v: %f, c1: %f, c2: %f, A: %f, phase: %f\n", upsilon, omega_d, init_v, c1, c2, A, phase);
 
-          shaketable = PhysicsObject(init_x, 0, 40, 1, 0, m, 0, 0, 0, 0, 0, 0, true, false, 0.1, 0.2);
-          beam = PhysicsObject(0, 4, 10, 1, 0, app.FLOOR_MASS, 0, 0, 0, 0, pi / 2, 0, false, true, 0.1, 0.2);
+          shaketable = PhysicsObject(init_x, 0, 40, 1, 0, m, 0, 0, 0, 0, 0, 0, true, false, 0.1, 0.2, true);
+          column = PhysicsObject(0, 2, 1, 3, 0, app.BEAM_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2, false);
+          beam = PhysicsObject(0, 4, 10, 1, 0, app.FLOOR_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2, false);
+          objects = {shaketable, beam, column};
 
-          %column = PhysicsObject(0, 2, 1, 3, 0, app.BEAM_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2);
-          %beam = PhysicsObject(0, 4, 10, 1, 0, app.FLOOR_MASS, 0, 0, 0, 0, 0, 0, false, true, 0.1, 0.2);
-          %objects = {shaketable, beam, column};
-          objects = {shaketable, beam};
-
-          %joint1 = Joint(shaketable, column, [0, 0.5], [0, -1.5]);
-          %joint2 = Joint(beam, column, [0, -0.5], [0, 1.5]);
-          %joints = {joint1, joint2};
-          joints = {};
+          joint1 = Joint(shaketable, column, [0, 0.5], [0, -1.5]);
+          joint2 = Joint(beam, column, [0, -0.5], [0, 1.5]);
+          joints = {joint1, joint2};
 
           for t = 0:dt:10
             if ~app.isRunning
                 break
             end
             % f = quake_frequency(t);
-            f = 1;
+            f = 0.02;
             omega = 2 * pi * f;
             A_xp = f0 * (omega_d^2 - omega^2) / ((omega_d^2 - omega^2)^2 + (2 * upsilon * omega)^2);
             B_xp = f0 * (2 * upsilon * omega) / ((omega_d^2 - omega^2)^2 + (2* upsilon * omega)^2);
@@ -98,9 +94,8 @@ classdef PolyQuake < matlab.apps.AppBase
                 - 2*upsilon*omega_d.*sin(omega_d.*t + phase)) ...
                 - A_xp.*omega^2.*cos(omega.*t) ...
                 - B_xp.*omega^2.*sin(omega.*t);
-            % fprintf("\n%f %f %f <== a, x, size of a\n", a(t), x(t), size(a(t)));
+            fprintf("a(t): %f", a(t));
             shaketable.force = [a(t)*m, 0];
-
             for i = 1:length(objects) 
                 body = objects{i};
                 body.force = [0, -app.GRAVITY * body.mass];

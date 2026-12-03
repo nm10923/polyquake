@@ -10,9 +10,10 @@ classdef PhysicsObject < OrientedBoundingBox
         elastic
         restitution
         friction
+        shaketable
     end
     methods
-        function obj = PhysicsObject(x,y,w,h,theta,m,vx,vy,ax,ay,omega,alpha,s,el,r,mu)
+        function obj = PhysicsObject(x,y,w,h,theta,m,vx,vy,ax,ay,omega,alpha,s,el,r,mu,st)
             obj = obj@OrientedBoundingBox(x,y,w,h,theta)
             obj.mass = m;
             obj.velocity = [vx, vy];
@@ -23,6 +24,7 @@ classdef PhysicsObject < OrientedBoundingBox
             obj.elastic = el;
             obj.restitution = r;
             obj.friction = mu;
+            obj.shaketable = st;
             obj.moment = (1 / 12) * obj.mass * (obj.width + obj.height)^2;
         end
         function p = local_to_world(obj, local_pt) 
@@ -211,34 +213,34 @@ classdef PhysicsObject < OrientedBoundingBox
             obj.angular_velocity = obj.angular_velocity + (dt * (obj.torque / obj.mass));
             obj.angle = obj.angle + (dt * obj.angular_velocity);
         end
-        function on_collision(obj,obj2) 
-            if obj.elastic && obj2.elastic
-                % conservation of linear momentum 
-                v1f = (obj.velocity * ((obj.mass - obj2.mass) / (obj.mass + obj2.mass))) + ...
-                (obj2.velocity * ((2 * obj2.mass) / (obj.mass + obj2.mass)));
-                v2f = (obj.velocity * (( 2 * obj.mass ) / (obj.mass + obj2.mass))) + ...
-                (obj2.velocity * ((obj2.mass - obj.mass) / (obj.mass + obj2.mass)));
-                obj.velocity = v1f; obj2.velocity = v2f;
-                % conservation of angular momentum
-                omega1f = (obj.angular_velocity * ((obj.moment - obj2.moment) / (obj.moment + obj2.moment))) + ...
-                (obj2.angular_velocity * ((2 * obj2.moment) / (obj.moment + obj2.moment)));
-                omega2f = (obj.angular_velocity * (( 2 * obj.mass ) / (obj.mass + obj2.mass))) + ...
-                (obj2.angular_velocity * ((obj2.mass - obj.mass) / (obj.mass + obj2.mass))); 
-                obj.angular_velocity = omega1f; obj2.angular_velocity = omega2f; 
-            elseif obj.elastic 
-                vf = ((obj.mass * obj.velocity) + (obj2.mass + obj2.velocity)) / (obj.mass + obj2.mass);
-                obj.velocity = vf;
-                omegaf = ((obj.moment * obj.angular_velocity) + (obj2.moment+ obj2.angular_velocity)) / (obj.moment + obj2.moment);
-                obj.angular_velocity = omegaf;
-            elseif obj2.elastic
-                vf = ((obj.mass * obj.velocity) + (obj2.mass + obj2.velocity)) / (obj.mass + obj2.mass);
-                obj2.velocity = vf;
-                omegaf = ((obj.moment * obj.angular_velocity) + (obj2.moment+ obj2.angular_velocity)) / (obj.moment + obj2.moment);
-                obj2.angular_velocity = omegaf;
-            else 
-                return;
-            end
-        end
+        % function on_collision(obj,obj2) <== legacy collision command
+        %     if obj.elastic && obj2.elastic
+        %         % conservation of linear momentum 
+        %         v1f = (obj.velocity * ((obj.mass - obj2.mass) / (obj.mass + obj2.mass))) + ...
+        %         (obj2.velocity * ((2 * obj2.mass) / (obj.mass + obj2.mass)));
+        %         v2f = (obj.velocity * (( 2 * obj.mass ) / (obj.mass + obj2.mass))) + ...
+        %         (obj2.velocity * ((obj2.mass - obj.mass) / (obj.mass + obj2.mass)));
+        %         obj.velocity = v1f; obj2.velocity = v2f;
+        %         % conservation of angular momentum
+        %         omega1f = (obj.angular_velocity * ((obj.moment - obj2.moment) / (obj.moment + obj2.moment))) + ...
+        %         (obj2.angular_velocity * ((2 * obj2.moment) / (obj.moment + obj2.moment)));
+        %         omega2f = (obj.angular_velocity * (( 2 * obj.mass ) / (obj.mass + obj2.mass))) + ...
+        %         (obj2.angular_velocity * ((obj2.mass - obj.mass) / (obj.mass + obj2.mass))); 
+        %         obj.angular_velocity = omega1f; obj2.angular_velocity = omega2f; 
+        %     elseif obj.elastic 
+        %         vf = ((obj.mass * obj.velocity) + (obj2.mass + obj2.velocity)) / (obj.mass + obj2.mass);
+        %         obj.velocity = vf;
+        %         omegaf = ((obj.moment * obj.angular_velocity) + (obj2.moment+ obj2.angular_velocity)) / (obj.moment + obj2.moment);
+        %         obj.angular_velocity = omegaf;
+        %     elseif obj2.elastic
+        %         vf = ((obj.mass * obj.velocity) + (obj2.mass + obj2.velocity)) / (obj.mass + obj2.mass);
+        %         obj2.velocity = vf;
+        %         omegaf = ((obj.moment * obj.angular_velocity) + (obj2.moment+ obj2.angular_velocity)) / (obj.moment + obj2.moment);
+        %         obj2.angular_velocity = omegaf;
+        %     else 
+        %         return;
+        %     end
+        % end
     end
     methods (Static)
         function clipped = clip_segment(points, normal, offset)
